@@ -1,0 +1,110 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Сокращатель URL";
+}
+<h1 class="mb-4">Сокращатель URL</h1>
+
+<form method="post" asp-page-handler="Create" class="mb-4">
+    <div class="input-group">
+        <input type="url" asp-for="NewLongUrl" class="form-control" placeholder="Введите длинный URL (например, https://example.com)" required />
+        <button type="submit" class="btn btn-primary">Сократить</button>
+    </div>
+    <span asp-validation-for="NewLongUrl" class="text-danger"></span>
+</form>
+
+@if (Model.Message != null)
+{
+    <div class="alert alert-@(Model.IsError ? "danger" : "success") alert-dismissible fade show" role="alert">
+        @Model.Message
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>Длинный URL</th>
+                <th>Сокращённый URL</th>
+                <th>Дата создания</th>
+                <th>Количество переходов</th>
+                <th>Управление</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr data-short-code="@item.ShortCode">
+                    <td class="long-url-cell">
+                        <a href="@item.LongUrl" target="_blank" rel="noopener" class="text-break">@item.LongUrl</a>
+                    </td>
+                    <td>
+                        <a href="/@item.ShortCode" target="_blank" rel="noopener">@Model.GetShortUrl(item.ShortCode)</a>
+                    </td>
+                    <td>@item.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@item.ClickCount</td>
+                    <td class="table-actions">
+                        <button type="button" class="btn btn-sm btn-outline-primary edit-btn" data-code="@item.ShortCode" data-url="@item.LongUrl">Редактировать</button>
+                        <form method="post" asp-page-handler="Delete" asp-route-shortCode="@item.ShortCode" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить ссылку?')">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <p class="text-muted">Пока нет сокращённых ссылок. Добавьте первую выше.</p>
+}
+
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Редактировать длинную ссылку</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="Edit" id="editForm">
+                <input type="hidden" name="shortCode" id="editShortCode" />
+                <div class="modal-body">
+                    <label for="editLongUrl" class="form-label">Длинный URL</label>
+                    <input type="url" name="newLongUrl" id="editLongUrl" class="form-control" required />
+                    <div id="editValidation" class="text-danger mt-1"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.edit-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const code = this.dataset.code;
+                const url = this.dataset.url;
+                document.getElementById('editShortCode').value = code;
+                document.getElementById('editLongUrl').value = url;
+                document.getElementById('editValidation').textContent = '';
+                new bootstrap.Modal(document.getElementById('editModal')).show();
+            });
+        });
+        document.getElementById('editForm').addEventListener('submit', function (e) {
+            const url = document.getElementById('editLongUrl').value;
+            try {
+                new URL(url);
+            } catch {
+                e.preventDefault();
+                document.getElementById('editValidation').textContent = 'Введите корректный URL';
+            }
+        });
+    </script>
+}
